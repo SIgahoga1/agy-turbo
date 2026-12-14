@@ -3,6 +3,7 @@
   "displayName": "agy-turbo (Rust)",
   "version": "0.1.0",
   "description": "Native Rust MCP & SessionStart engine for Antigravity 2.0: sub-millisecond atomic edits with parallel compact verify, AVX2-accelerated codebase explore, RAM-cached outlines/slices, Win32 NT API fast_fs, and 6 ms workspace snapshot.",
+  "logo": "assets/logo.svg",
   "author": {
     "name": "SIgahoga1",
     "url": "https://github.com/SIgahoga1"

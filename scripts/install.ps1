@@ -16,6 +16,7 @@ Write-Host "[agy-turbo] Installing into $PluginDir ..." -ForegroundColor Cyan
 
 New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $PluginDir "rules") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $PluginDir "assets") | Out-Null
 
 if ($FromSource) {
     $ScriptRoot = Split-Path -Parent $PSScriptRoot
@@ -35,6 +36,8 @@ if ($FromSource) {
         Copy-Item -Force (Join-Path $ScriptRoot "plugin\plugin.json") (Join-Path $PluginDir "plugin.json")
         Copy-Item -Force (Join-Path $ScriptRoot "plugin\mcp_config.json") (Join-Path $PluginDir "mcp_config.json")
         Copy-Item -Force (Join-Path $ScriptRoot "plugin\rules\AGENTS.md") (Join-Path $PluginDir "rules\AGENTS.md")
+        Copy-Item -Force (Join-Path $ScriptRoot "plugin\assets\logo.svg") (Join-Path $PluginDir "assets\logo.svg")
+        Copy-Item -Force (Join-Path $ScriptRoot "plugin\assets\icon.jpg") (Join-Path $PluginDir "assets\icon.jpg")
     } finally {
         Pop-Location
     }

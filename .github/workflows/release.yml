@@ -36,12 +36,14 @@ jobs:
       - name: Package plugin archive
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist/pkg/bin, dist/pkg/rules | Out-Null
+          New-Item -ItemType Directory -Force -Path dist/pkg/bin, dist/pkg/rules, dist/pkg/assets | Out-Null
           Copy-Item target/dist/agy-turbo.exe dist/pkg/bin/agy-turbo.exe
           Copy-Item plugin/plugin.json dist/pkg/plugin.json
           Copy-Item plugin/mcp_config.json dist/pkg/mcp_config.json
           Copy-Item plugin/hooks.json dist/pkg/hooks.json
           Copy-Item plugin/rules/AGENTS.md dist/pkg/rules/AGENTS.md
+          Copy-Item plugin/assets/logo.svg dist/pkg/assets/logo.svg
+          Copy-Item plugin/assets/icon.jpg dist/pkg/assets/icon.jpg
           Compress-Archive -Path dist/pkg/* -DestinationPath dist/agy-turbo-windows-x64.zip -Force
           $hash = (Get-FileHash -Algorithm SHA256 dist/agy-turbo-windows-x64.zip).Hash.ToLowerInvariant()
           "$hash  agy-turbo-windows-x64.zip" | Out-File -Encoding ascii -NoNewline dist/SHA256SUMS.txt
