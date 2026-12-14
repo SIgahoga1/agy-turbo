@@ -8,7 +8,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-and-test:
@@ -19,42 +19,91 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
-          components: clippy
+          components: clippy, rustfmt
 
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
 
-      - name: Lint (clippy -D warnings)
-        run: cargo clippy --all-targets -- -D warnings
-
-      - name: Run adversarial test suite
-        run: cargo test --verbose
-
-      - name: Build dist binary
-        run: cargo build --profile dist
-
-      - name: Package plugin archive
+      - name: Verify version parity & PowerShell syntax
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist/pkg/bin, dist/pkg/rules, dist/pkg/assets | Out-Null
+          $cargoVer = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          $pluginVer = (Get-Content -Raw plugin/plugin.json | ConvertFrom-Json).version
+          if ($cargoVer -ne $pluginVer) { throw "Version mismatch: Cargo.toml=$cargoVer vs plugin.json=$pluginVer" }
+          if ($env:GITHUB_REF -like "refs/tags/v*") {
+            $tagVer = $env:GITHUB_REF.Substring("refs/tags/v".Length)
+            if ($tagVer -ne $cargoVer) { throw "Tag mismatch: tag=v$tagVer vs Cargo.toml=$cargoVer" }
+          }
+          foreach ($ps in @("scripts/install.ps1", "scripts/uninstall.ps1")) {
+            $errs = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $ps), [ref]$null, [ref]$errs)
+            if ($errs.Count -gt 0) { throw "PowerShell parse errors in ${ps}: $errs" }
+          }
+          Write-Host "Version parity OK: v$cargoVer"
+
+      - name: Lint (clippy -D warnings)
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Run adversarial test suite
+        run: cargo test --locked --verbose
+
+      - name: Build dist binary & smoke test
+        shell: pwsh
+        run: |
+          cargo build --locked --profile dist
+          $ver = & target/dist/agy-turbo.exe --version
+          if ($LASTEXITCODE -ne 0 -or -not $ver.StartsWith("agy-turbo ")) { throw "dist --version failed: $ver" }
+          & target/dist/agy-turbo.exe --help | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "dist --help failed" }
+          Write-Host "Smoke test OK: $ver"
+
+      - name: Package plugin archive & checksums
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/pkg/bin, dist/pkg/rules, dist/pkg/assets, dist/pkg/scripts | Out-Null
           Copy-Item target/dist/agy-turbo.exe dist/pkg/bin/agy-turbo.exe
           Copy-Item plugin/plugin.json dist/pkg/plugin.json
           Copy-Item plugin/mcp_config.json dist/pkg/mcp_config.json
           Copy-Item plugin/hooks.json dist/pkg/hooks.json
           Copy-Item plugin/rules/AGENTS.md dist/pkg/rules/AGENTS.md
           Copy-Item plugin/assets/logo.svg dist/pkg/assets/logo.svg
-          Copy-Item plugin/assets/icon.jpg dist/pkg/assets/icon.jpg
+          Copy-Item scripts/install.ps1 dist/pkg/scripts/install.ps1
+          Copy-Item scripts/uninstall.ps1 dist/pkg/scripts/uninstall.ps1
           Compress-Archive -Path dist/pkg/* -DestinationPath dist/agy-turbo-windows-x64.zip -Force
-          $hash = (Get-FileHash -Algorithm SHA256 dist/agy-turbo-windows-x64.zip).Hash.ToLowerInvariant()
-          "$hash  agy-turbo-windows-x64.zip" | Out-File -Encoding ascii -NoNewline dist/SHA256SUMS.txt
-          Get-Item target/dist/agy-turbo.exe, dist/agy-turbo-windows-x64.zip, dist/SHA256SUMS.txt
+          Copy-Item target/dist/agy-turbo.exe dist/agy-turbo.exe
+          $zipHash = (Get-FileHash -Algorithm SHA256 dist/agy-turbo-windows-x64.zip).Hash.ToLowerInvariant()
+          $exeHash = (Get-FileHash -Algorithm SHA256 dist/agy-turbo.exe).Hash.ToLowerInvariant()
+          $sums = "$zipHash  agy-turbo-windows-x64.zip`n$exeHash  agy-turbo.exe`n"
+          [System.IO.File]::WriteAllText((Join-Path (Get-Location) "dist/SHA256SUMS.txt"), $sums, [System.Text.UTF8Encoding]::new($false))
+          Get-Item dist/agy-turbo.exe, dist/agy-turbo-windows-x64.zip, dist/SHA256SUMS.txt
+
+      - name: Upload release artifact bundle
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: |
+            dist/agy-turbo-windows-x64.zip
+            dist/agy-turbo.exe
+            dist/SHA256SUMS.txt
+
+  publish-release:
+    needs: build-and-test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: dist
 
       - name: Upload GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           files: |
             dist/agy-turbo-windows-x64.zip
+            dist/agy-turbo.exe
             dist/SHA256SUMS.txt
-            target/dist/agy-turbo.exe

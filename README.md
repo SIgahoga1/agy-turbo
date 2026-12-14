@@ -14,12 +14,12 @@
 Direct Windows NT Native API (<code>ntdll.dll</code>) &middot; AVX2 SIMD two-byte search &middot; Lock-free atomic-LRU RAM cache</p>
 
 <p>
-  <img src="https://img.shields.io/badge/version-v0.1.0--preview-FF5E1A?style=for-the-badge" alt="Version v0.1.0-preview" />
+  <img src="https://img.shields.io/badge/version-v0.1.1-FF5E1A?style=for-the-badge" alt="Version v0.1.1" />
   <img src="https://img.shields.io/badge/Rust-2021%20%2B%20AVX2-DEA584?style=for-the-badge&logo=rust&logoColor=white" alt="Rust + AVX2" />
   <img src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10/11 x64" />
-  <img src="https://img.shields.io/badge/binary-655%20KB-22D3EE?style=for-the-badge" alt="655 KB Binary" />
-  <img src="https://img.shields.io/badge/idle%20RAM-3.1%20MB-10B981?style=for-the-badge" alt="3.1 MB Idle RAM" />
-  <img src="https://img.shields.io/badge/adversarial%20tests-15%2F15%20PASS-22C55E?style=for-the-badge" alt="15/15 Tests" />
+  <img src="https://img.shields.io/badge/binary-747%20KB-22D3EE?style=for-the-badge" alt="747 KB Binary" />
+  <img src="https://img.shields.io/badge/idle%20RAM-0.76%20MB%20priv-10B981?style=for-the-badge" alt="0.76 MB Idle Private RAM" />
+  <img src="https://img.shields.io/badge/adversarial%20tests-27%2F27%20PASS-22C55E?style=for-the-badge" alt="27/27 Tests" />
   <img src="https://img.shields.io/badge/license-MIT-8B5CF6?style=for-the-badge" alt="MIT License" />
 </p>
 
@@ -40,12 +40,12 @@ Direct Windows NT Native API (<code>ntdll.dll</code>) &middot; AVX2 SIMD two-byt
 
 | Cold Start | Idle Private RAM | 5k-Line CRLF Edit (`dryRun`) | Small Repo Search (warm) |
 | :---: | :---: | :---: | :---: |
-| **`5.04 ms`**<br><sub>`13.0×` faster than Node.js</sub> | **`0.60 MB`**<br><sub>`40.8×` less than Node.js</sub> | **`0.24 ms`**<br><sub>`32.4×` faster than Node.js</sub> | **`0.13 ms`**<br><sub>`458×` faster than Node.js</sub> |
+| **`4.52 ms`**<br><sub>`13.1×` faster than Node.js</sub> | **`0.76 MB`**<br><sub>`33.0×` less than Node.js</sub> | **`0.44 ms`**<br><sub>`16.5×` faster than Node.js</sub> | **`0.19 ms`**<br><sub>`311×` faster than Node.js</sub> |
 
 </div>
 
 > **Credit & Origin:** Inspired by [`agy-fast`](https://github.com/INK-Q/agy-fast) by [@inkwhite](https://github.com/INK-Q) (MIT).
-> `agy-turbo` is written from scratch in pure Rust (`~1,950` LOC) — zero JavaScript, zero Node.js/Python runtime, direct `ntdll.dll` / `kernel32.dll` bindings, AVX2 SIMD scanning, Win32 Job Objects, and transactional rollback.
+> `agy-turbo` is written from scratch in pure Rust (zero JavaScript, zero Node.js/Python runtime, **only 2 crates: `serde` + `serde_json`**) with direct `ntdll.dll` / `kernel32.dll` / `winhttp.dll` bindings, AVX2 SIMD scanning, POSIX `FileRenameInformationEx`, Win32 Job Objects, lossless byte-exact rollback, and built-in GitHub Releases self-update.
 
 ---
 
@@ -63,23 +63,23 @@ In agentic IDEs, most perceived slowness comes from **tool-call overhead** (seri
 
 Head-to-head comparison on the exact same machine, files, and inputs using the reproducible harness in [`benchmarks/compare_agy_fast.mjs`](benchmarks/compare_agy_fast.mjs).
 
-> **Environment:** Windows 10 x64 (`10.0.19045`) &middot; Intel Core i3-10100 (4C/8T @ 3.60 GHz) &middot; Node.js `v24.16.0` &middot; `agy-fast v0.3.4` vs `agy-turbo v0.1.0` (`--profile dist`)
+> **Environment:** Windows 10 x64 (`10.0.19045`) &middot; Intel Core i3-10100 (4C/8T @ 3.60 GHz) &middot; Node.js `v24.16.0` &middot; `agy-fast v0.3.4` vs `agy-turbo v0.1.1` (`--profile dist`)
 
-| Workload | `agy-fast v0.3.4` (Node.js) | `agy-turbo v0.1.0` (Rust) | Speedup / Savings |
+| Workload | `agy-fast v0.3.4` (Node.js) | `agy-turbo v0.1.1` (Rust) | Speedup / Savings |
 | :--- | ---: | ---: | :--- |
-| **Cold start** (`spawn → init → tools/list`, p50) | `65.52 ms` | **`5.04 ms`** | **`13.0×` faster** |
-| **Idle RAM** (Working Set / Private) | `39.73 MB` / `24.49 MB` | **`3.10 MB` / `0.60 MB`** | **`12.8×` / `40.8×` less** |
-| **Warm RAM** (after indexing 44 MB corpus) | `80.95 MB` / `93.37 MB` | **`42.30 MB` / `39.79 MB`** | **`2.35×` less private** |
-| **`SessionStart` hook** (`p50` / `p95`) | `88.03 ms` / `102.30 ms` | **`6.63 ms` / `6.90 ms`** | **`13.3×` faster** |
-| **`tools/list` IPC** (`p50`) | `190.4 µs` | **`50.6 µs`** | **`3.8×` faster** |
-| **`apply_edits`** — 5k CRLF × 20 hunks (`dryRun`) | `7,663.7 µs` (`7.66 ms`) | **`236.8 µs` (`0.24 ms`)** | **`32.4×` faster** |
-| **`apply_edits`** — 5k CRLF × 20 hunks (atomic write) | `9,893.8 µs` (`9.89 ms`) | **`1,576.2 µs` (`1.58 ms`)** | **`6.3×` faster** |
-| **`apply_edits` + `verify`** (`git --version`) | `56.22 ms` | **`24.96 ms`** | **`2.3×` faster** |
-| **`quick_outline`** — 6 Rust files (cold → warm) | `21.78 ms` → `7.53 ms` | **`1.02 ms` → `0.26 ms`** | **`21.4×` / `29.4×` faster** |
-| **`read_slices`** — 4 files `lineRanges` (cold → warm) | `2.76 ms` → `1.00 ms` | **`0.28 ms` → `0.23 ms`** | **`10.0×` / `4.3×` faster** |
-| **Search** — small folder (`src/`, 6 files, cold → warm) | `115.43 ms` → `59.58 ms` | **`0.34 ms` → `0.13 ms`** | **`339×` / `458×` faster** |
-| **Search** — medium corpus (`957` files / `44 MB`, cold → warm) | `126.31 ms` → `97.19 ms` | **`29.60 ms` → `5.24 ms`** | **`4.3×` / `18.5×` faster** |
-| **Distribution & runtime** | Node.js + `576 KB` ESM | **`655 KB` single `.exe`** | **0 external runtimes** |
+| **Cold start** (`spawn → init → tools/list`, p50) | `59.43 ms` | **`4.52 ms`** | **`13.1×` faster** |
+| **Idle RAM** (Working Set / Private) | `40.00 MB` / `25.08 MB` | **`3.97 MB` / `0.76 MB`** | **`10.1×` / `33.0×` less** |
+| **Warm RAM** (after indexing 44 MB corpus) | `83.01 MB` / `94.79 MB` | **`42.50 MB` / `39.16 MB`** | **`2.42×` less private** |
+| **`SessionStart` hook** (non-git / git repo p50) | `88.03 ms` / `119.47 ms` | **`6.30 ms` / `85.03 ms`** | **`14.0×` / `1.4×` faster** |
+| **`tools/list` IPC** (`p50`) | `142.0 µs` | **`51.2 µs`** | **`2.8×` faster** |
+| **`apply_edits`** — 5k CRLF × 20 hunks (`dryRun`) | `7,183.6 µs` (`7.18 ms`) | **`436.3 µs` (`0.44 ms`)** | **`16.5×` faster** |
+| **`apply_edits`** — 5k CRLF × 20 hunks (POSIX atomic write) | `8,969.9 µs` (`8.97 ms`) | **`1,593.4 µs` (`1.59 ms`)** | **`5.6×` faster** |
+| **`apply_edits` + `verify`** (`git --version`) | `47.01 ms` | **`37.21 ms`** | **`1.3×` faster** |
+| **`quick_outline`** — 6 Rust files (cold → warm) | `27.07 ms` → `9.98 ms` | **`1.56 ms` → `0.31 ms`** | **`17.4×` / `32.1×` faster** |
+| **`read_slices`** — 4 files `lineRanges` (cold → warm) | `2.25 ms` → `0.86 ms` | **`0.29 ms` → `0.24 ms`** | **`7.7×` / `3.6×` faster** |
+| **Search** — small folder (`src/`, cold → warm) | `105.03 ms` → `59.12 ms` | **`0.42 ms` → `0.19 ms`** | **`250×` / `311×` faster** |
+| **Search** — medium corpus (`957+` files / `44 MB`, cold → warm) | `167.25 ms` → `88.96 ms` | **`35.59 ms` → `8.22 ms`** | **`4.7×` / `10.8×` faster** |
+| **Distribution & runtime** | Node.js + `576 KB` ESM | **`747 KB` single `.exe`** | **0 external runtimes** |
 
 <details>
 <summary><strong>Reproduce these exact benchmarks locally</strong></summary>
@@ -98,12 +98,13 @@ Features built into `agy-turbo` that do not exist in `agy-fast`:
 
 | Capability | Under the Hood | Measured Result |
 | :--- | :--- | :--- |
-| **`explore` + outlines (1 call)** | Parallel NT walk + AVX2 L1-tiled search + cached symbol outlines | **`5.59 ms`** warm across `957` files / `44 MB` |
-| **`fast_fs scan`** | Zero-alloc callback `NtQueryDirectoryFileEx` | **`2.80 ms`** (`3.30 ms` IPC) on `2,110` files / `205` dirs (`100.3 MB`) |
-| **`fast_fs clone`** | Zero-write NTFS hardlink (`CreateHardLinkW`) | **`27.3 ms`** vs `fs.cpSync` **`105.1 ms`** (`3.85×` faster, **`0 B`** SSD writes) |
-| **`fast_fs rm`** | `FILE_DISPOSITION_POSIX_SEMANTICS` + hardened system & junction guard | **`12.3 ms`** vs `fs.rmSync` **`19.3 ms`** (`1.57×` faster) |
-| **Process-tree timeout kill** | Win32 Job Object (`KILL_ON_JOB_CLOSE`) + `WaitForSingleObject` | Terminates `cmd.exe` + grandchild trees atomically — **zero pipe hangs** |
-| **Strict multi-file rollback** | In-memory snapshot + reverse restore on commit error | Rolls back already-written files if file #N fails to commit |
+| **`explore` + outlines (1 call)** | Parallel NT walk + AVX2 L1-tiled search + `contextLines`/`pathFilter` + `512 KiB..4 MiB` streaming + cached outlines | **`7.79 ms`** warm across `957+` files / `44 MB` |
+| **`fast_fs scan`** | Zero-alloc callback `NtQueryDirectoryFileEx` + zero-cost `EaSize` ReparseTag (OneDrive/ProjFS safe) | **`2.76 ms`** on `2,112` files / `206` dirs (`100.7 MB`) |
+| **`fast_fs clone`** | Zero-write NTFS hardlink (`CreateHardLinkW`) with snapshot-safe re-clone & `..` guard | **`24.7 ms`** vs `fs.cpSync` **`84.8 ms`** (`3.4×` faster, **`0 B`** SSD writes) |
+| **`fast_fs rm`** | `FILE_DISPOSITION_POSIX_SEMANTICS` + pinned TOCTOU-free handle + verbatim `\\?\` long-path guard | **`12.1 ms`** vs `fs.rmSync` **`17.6 ms`** (`1.45×` faster) |
+| **POSIX atomic replace + rollback** | `FileRenameInformationEx` (succeeds while IDE/LSP/AV holds file open!) + lossless byte-exact rollback + BOM/CRLF | **0 sharing errors** on open files; restores non-UTF-8 bytes & cleans created dirs |
+| **Process-tree timeout kill** | Suspended-attach Win32 Job Object (`KILL_ON_JOB_CLOSE`) + stdin isolation + head+tail ring-buffered ANSI-clean verify | Terminates `cmd /D /S /C` + detached grandchildren before pipe `join` — **zero pipe hangs** |
+| **Built-in GitHub self-update** | Native `winhttp.dll` `HEAD /releases/latest` (0 API rate limits) + fail-closed SHA256 staged upgrade | `agy-turbo update --check` / `agy-turbo update` + passive 24h `SessionStart` notice |
 
 ---
 
@@ -111,42 +112,28 @@ Features built into `agy-turbo` that do not exist in `agy-fast`:
 
 ```mermaid
 flowchart LR
-    Agent["AI Agent (Antigravity / MCP Client)"] -->|"1 batched JSON-RPC 2.0 call"| MCP["agy-turbo.exe (655 KB Rust)"]
+    Agent["AI Agent (Antigravity / MCP Client)"] -->|"1 batched JSON-RPC 2.0 call"| MCP["agy-turbo.exe (747 KB Rust)"]
     MCP --> Explore["explore / quick_outline / read_slices"]
     MCP --> Edits["apply_edits + parallel verifyCmds"]
     MCP --> FastFS["fast_fs (scan / rm / clone / stat)"]
-    Explore --> Cache["Lock-Free Atomic-LRU FsCache (64 MiB)"]
+    Explore --> Cache["Lock-Free Lazy-LRU FsCache (64 MiB)"]
     Explore --> SIMD["AVX2 Two-Byte SIMD + 16 KiB L1 Tiling"]
-    Explore --> NT["ntdll.dll (NtQueryDirectoryFileEx)"]
+    Explore --> NT["ntdll.dll (NtQueryDirectoryFileEx + EaSize)"]
     FastFS --> NT
-    Edits --> Atomic["MoveFileExW + Strict Rollback"]
-    Edits --> Job["Win32 JobGuard + WaitForSingleObject"]
+    Edits --> Atomic["POSIX FileRenameInformationEx + Lossless Rollback"]
+    Edits --> Job["Suspended JobGuard + Head+Tail ANSI-Clean Verify"]
 ```
 
 <details>
-<summary><strong>Module Breakdown &amp; Adversarial Verification (15/15 Tests)</strong></summary>
+<summary><strong>Module Breakdown &amp; Adversarial Verification (27/27 Tests)</strong></summary>
 
-- [`src/nt.rs`](src/nt.rs) — Strictly checked `ntdll.dll` / `kernel32.dll` bindings (`#![deny(unsafe_op_in_unsafe_fn)]`): 8-byte aligned callback `for_each_dir_entry`, stack `[u16; 512]` UTF-16 converter, shared `walk_dirs_parallel`, `GetFileAttributesExW` single-syscall stat, `WaitForSingleObject`, and Win32 `JobGuard`.
-- [`src/index.rs`](src/index.rs) — Runtime-detected AVX2 two-byte search + 16 KiB L1-tiled multi-pattern scanning + lazy AVX2 `popcnt` line counting, atomic-LRU `FsCache` (`64 MiB` with 25% partial eviction), O(1)-memory streaming `read_slices`, and deterministic `SessionStart` `snapshot`.
-- [`src/edits.rs`](src/edits.rs) — Fused single-pass CRLF detector/normalizer, single-pass output writer, O(hunks) `hunk_diff`, atomic `MoveFileExW` replacement with strict rollback, and bounded concurrent stdout/stderr draining.
-- [`src/fs_ops.rs`](src/fs_ops.rs) — Parallel `fast_scan_dir`, O(depth)-handle POSIX `turbo_delete` with hardened guard (blocks drive roots, `C:\Windows\*` except `Temp\*`, `Program Files`, `ProgramData`, `%USERPROFILE%` roots, `\\` & `//` UNC/device paths, and unlinks root junctions without descending), and self-containment-guarded `cas_clone_dir`.
-- [`src/mcp.rs`](src/mcp.rs) — Pre-serialized `TOOLS_LIST_JSON`, zero-clone `Value::take()`, and streaming `serde_json::to_writer` responses.
-- [`tests/adversarial.rs`](tests/adversarial.rs) — **15 end-to-end adversarial tests** driving the compiled binary:
-  1. JSON-RPC resilience & `null` arguments
-  2. >350 KB stdout+stderr pipe-deadlock immunity
-  3. Atomic edits, duplicate path rejection, CRLF preservation & trailing newline bounds
-  4. Same-size cache invalidation & dynamic display headers
-  5. Cyrillic CI search, binary skip & short filename slice parsing (`a:2-3`)
-  6. System32/drive-root delete guard & nested junction non-descent
-  7. Deterministic `snapshot` hook & empty input safety
-  8. Root-junction unlink (never deletes target) & `//./C:` forward-slash device block
-  9. Self & descendant `clone` infinite-recursion block
-  10. Win32 Job Object grandchild-tree timeout kill (zero pipe hang)
-  11. Unicode/Cyrillic CI exact line numbers on CRLF files + `exts: []` normalization
-  12. Strict multi-file rollback on read-only commit failure + per-hunk `diff` + dir/line-bound guards
-  13. O(1)-memory large-file `read_slices` streaming + binary `quick_outline` guard
-  14. `snapshot` manifest detection beyond 28 top-level directories
-  15. AVX2 1-byte, repeated-char, 31/32/33 boundary & L1-tiled line-number verification
+- [`src/nt.rs`](src/nt.rs) — Strictly checked `ntdll.dll` / `kernel32.dll` bindings (`#![deny(unsafe_op_in_unsafe_fn)]`): 8-byte aligned callback `for_each_dir_entry` with zero-cost `EaSize` ReparseTag & `ChangeTime`, NUL-rejecting `try_with_wide`, POSIX `FileRenameInformationEx` atomic replace, `NtQueryFullAttributesFile` symlink-aware stat, `NtResumeProcess` suspended-attach `JobGuard`, and `SetErrorMode`.
+- [`src/index.rs`](src/index.rs) — Runtime-detected AVX2 two-byte search + 16 KiB L1-tiled scanning + `512 KiB..4 MiB` streaming search, zero-copy `Arc<String>` lazy-LRU `FsCache` with unified Unicode keys, stateful multi-language outliner, match-centered `explore` with `contextLines`/`pathFilter`/`\|` escape, and OneDrive/ProjFS-safe `SessionStart` `snapshot`.
+- [`src/edits.rs`](src/edits.rs) — Lossless byte-exact rollback (`RollbackPlan`), UTF-8 BOM & CRLF preservation, `32 MiB` OOM guard, stdin-isolated `cmd /D /S /C` runner, ring-buffered head+tail `drain_bounded`, and ANSI-clean failure-first `compactVerify` with dynamic `maxVerifyChars` redistribution.
+- [`src/fs_ops.rs`](src/fs_ops.rs) — Parallel `fast_scan_dir`, TOCTOU-pinned verbatim `\\?\` `turbo_delete`, OneDrive/ProjFS-aware `is_name_surrogate()` traversal, and snapshot-safe `cas_clone_dir`.
+- [`src/mcp.rs`](src/mcp.rs) — Strict `deny_unknown_fields` + `snake_case` aliases, MCP `2025-03-26` negotiation, static tool `annotations` & defaults, zero-clone `Value::take()`.
+- [`src/update.rs`](src/update.rs) — Native `winhttp.dll` `HEAD /releases/latest` checker (0 API rate limits), 24h local cache for zero-latency `snapshot` banners, and fail-closed SHA256 staged updater.
+- [`tests/adversarial.rs`](tests/adversarial.rs) + unit tests — **27 passing tests** (zero Node.js dependency) covering every security guard, POSIX replace under concurrent readers, lossless UTF-16 rollback, BOM/CRLF preservation, stdin isolation, detached-grandchild pipe-hang immunity, quoted `cmd /D /S /C`, OneDrive/ProjFS ReparseTags, `..` clone bypass, 3rd hardlink snapshot safety, long paths >270 chars, Cyrillic cache invalidation, `ChangeTime` preserved-mtime invalidation, stateful outliner, head+tail ANSI-clean verify, MCP `2025-03-26` + `deny_unknown_fields`, and self-update CLI/banner.
 
 </details>
 
@@ -173,7 +160,19 @@ flowchart LR
 irm https://raw.githubusercontent.com/SIgahoga1/agy-turbo/main/scripts/install.ps1 | iex
 ```
 
-Downloads the signed-hash GitHub Release archive, verifies `SHA256`, installs into `%USERPROFILE%\.gemini\config\plugins\agy-turbo`, backs up & enables it in `config.json`. Restart Antigravity to activate.
+Downloads the GitHub Release archive, verifies its `SHA256` against `SHA256SUMS.txt` (fail-closed), stages & smoke-tests the binary before touching your live plugin, installs into `%USERPROFILE%\.gemini\config\plugins\agy-turbo`, and enables `plugins."agy-turbo".enabled` in `config.json`. Restart Antigravity to activate.
+
+### Self-Update (Built into `v0.1.1+`)
+
+```powershell
+# Check if a newer GitHub Release is available (0 GitHub API rate limits)
+"%USERPROFILE%\.gemini\config\plugins\agy-turbo\bin\agy-turbo.exe" update --check
+
+# Download, verify SHA256, and stage-upgrade in place (even while Antigravity is open)
+"%USERPROFILE%\.gemini\config\plugins\agy-turbo\bin\agy-turbo.exe" update
+```
+
+`SessionStart` passively checks at most once every 24 hours via a detached background refresh (adding `<0.05 ms` to `snapshot`) and displays a 1-line notice when a newer release exists. Set `AGY_TURBO_NO_UPDATE_CHECK=1` to disable passive checks.
 
 ### Option 2 — Build & Install from Source (Requires Rust)
 
@@ -220,7 +219,7 @@ cargo test
 
 ## ⚖️ Honest Trade-Offs
 
-- **Platform:** `agy-turbo v0.1.0` is **Windows 10/11 (x64) only** today (direct `ntdll.dll` / `kernel32.dll` bindings). Need macOS or Linux right now? Use [`agy-fast`](https://github.com/INK-Q/agy-fast).
+- **Platform:** `agy-turbo v0.1.1` is **Windows 10/11 (x64) only** today (direct `ntdll.dll` / `kernel32.dll` / `winhttp.dll` bindings). Need macOS or Linux right now? Use [`agy-fast`](https://github.com/INK-Q/agy-fast).
 - **Query types:** `agy-fast` supports full regex, glob, fuzzy, and git queries inside `batch_search` plus a standalone `run_checks` tool. `agy-turbo` focuses on ultra-fast multi-pattern literal/CI search (`a|b`) inside `explore` and parallel `verifyCmds` inside `apply_edits` (plus native `fast_fs`).
 - **LLM generation speed:** No local plugin changes cloud LLM inference speed — `agy-turbo` cuts local tool latency, collapses multiple turns into one call, and keeps your context window clean.
 

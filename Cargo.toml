@@ -1,7 +1,8 @@
 [package]
 name = "agy-turbo"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
+rust-version = "1.91"
 license = "MIT"
 description = "Native Rust MCP & SessionStart engine for Antigravity 2.0 (Windows NT API + AVX2 SIMD)"
 repository = "https://github.com/SIgahoga1/agy-turbo"
