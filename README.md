@@ -11,16 +11,16 @@
 <h1>agy-turbo</h1>
 
 <p><strong>Zero-runtime native Rust MCP &amp; <code>SessionStart</code> engine for Antigravity 2.0</strong><br />
-Direct Windows NT Native API (<code>ntdll.dll</code>) &middot; AVX2 SIMD two-byte search &middot; Lock-free atomic-LRU RAM cache</p>
+Direct Windows NT Native API (<code>ntdll.dll</code>) &middot; AVX2 SIMD search &middot; POSIX atomic replace &middot; Built-in self-update</p>
 
 <p>
   <img src="https://img.shields.io/badge/version-v0.1.1-FF5E1A?style=for-the-badge" alt="Version v0.1.1" />
   <img src="https://img.shields.io/badge/Rust-2021%20%2B%20AVX2-DEA584?style=for-the-badge&logo=rust&logoColor=white" alt="Rust + AVX2" />
   <img src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10/11 x64" />
-  <img src="https://img.shields.io/badge/binary-747%20KB-22D3EE?style=for-the-badge" alt="747 KB Binary" />
+  <img src="https://img.shields.io/badge/binary-748%20KB%20(403%20KB%20ZIP)-22D3EE?style=for-the-badge" alt="748 KB Binary (403 KB ZIP)" />
   <img src="https://img.shields.io/badge/idle%20RAM-0.76%20MB%20priv-10B981?style=for-the-badge" alt="0.76 MB Idle Private RAM" />
-  <img src="https://img.shields.io/badge/adversarial%20tests-27%2F27%20PASS-22C55E?style=for-the-badge" alt="27/27 Tests" />
-  <img src="https://img.shields.io/badge/license-MIT-8B5CF6?style=for-the-badge" alt="MIT License" />
+  <img src="https://img.shields.io/badge/tests-27%2F27%20PASS-22C55E?style=for-the-badge" alt="27/27 Tests" />
+  <img src="https://img.shields.io/badge/MCP-2025--03--26-8B5CF6?style=for-the-badge" alt="MCP 2025-03-26" />
 </p>
 
 <p>
@@ -55,7 +55,7 @@ In agentic IDEs, most perceived slowness comes from **tool-call overhead** (seri
 
 - **Collapse 3–6 tool calls into 1:** `explore` walks + searches + outlines in a single call; `apply_edits` patches up to 50 files atomically and runs parallel `verifyCmds` inline.
 - **Protect your context window & quota:** `quick_outline` and `read_slices` send compact symbol maps and targeted line slices instead of full 1,000-line files; `compactVerify` folds repetitive `Compiling ...` chatter.
-- **Zero-overhead native execution:** no V8 startup or GC pauses; direct `NtQueryDirectoryFileEx`, `FILE_DISPOSITION_POSIX_SEMANTICS`, `CreateHardLinkW`, `GetFileAttributesExW`, `WaitForSingleObject`, and runtime-detected AVX2 SIMD.
+- **Zero-overhead native execution:** no V8 startup or GC pauses; direct `NtQueryDirectoryFileEx`, `NtQueryFullAttributesFile`, `FileRenameInformationEx` (POSIX replace), `FILE_DISPOSITION_POSIX_SEMANTICS`, `CreateHardLinkW`, `WaitForSingleObject`, `winhttp.dll`, and runtime-detected AVX2 SIMD.
 
 ---
 
@@ -77,9 +77,11 @@ Head-to-head comparison on the exact same machine, files, and inputs using the r
 | **`apply_edits` + `verify`** (`git --version`) | `47.01 ms` | **`37.21 ms`** | **`1.3×` faster** |
 | **`quick_outline`** — 6 Rust files (cold → warm) | `27.07 ms` → `9.98 ms` | **`1.56 ms` → `0.31 ms`** | **`17.4×` / `32.1×` faster** |
 | **`read_slices`** — 4 files `lineRanges` (cold → warm) | `2.25 ms` → `0.86 ms` | **`0.29 ms` → `0.24 ms`** | **`7.7×` / `3.6×` faster** |
-| **Search** — small folder (`src/`, cold → warm) | `105.03 ms` → `59.12 ms` | **`0.42 ms` → `0.19 ms`** | **`250×` / `311×` faster** |
+| **Search** — small folder (`src/`, 7 files, cold → warm) | `105.03 ms` → `59.12 ms` | **`0.42 ms` → `0.19 ms`** | **`250×` / `311×` faster** |
 | **Search** — medium corpus (`957+` files / `44 MB`, cold → warm) | `167.25 ms` → `88.96 ms` | **`35.59 ms` → `8.22 ms`** | **`4.7×` / `10.8×` faster** |
-| **Distribution & runtime** | Node.js + `576 KB` ESM | **`747 KB` single `.exe`** | **0 external runtimes** |
+| **Distribution & runtime** | Node.js + `576 KB` ESM | **`748 KB` `.exe` (`403 KB` ZIP)** | **0 external runtimes** |
+
+> **Honest note on `v0.1.1` vs `v0.1.0` numbers:** Cold start (`4.52 ms`, p95 `4.85 ms`), non-git `snapshot` (`6.30 ms`), `fast_fs scan` (`2.76 ms`), `fast_fs clone` (`24.72 ms`), and warm private RAM (`39.16 MB`) all improved or stayed flat. Warm medium search went from `5.24 ms` to `8.22 ms` and `dryRun` from `0.24 ms` to `0.44 ms` intentionally: `v0.1.1` no longer silently skips `512 KiB..4 MiB` files (now streamed via AVX2), ranks hits by distinct query-term coverage, and enforces UTF-16/BOM/32 MiB OOM + strict `deny_unknown_fields` guards.
 
 <details>
 <summary><strong>Reproduce these exact benchmarks locally</strong></summary>
@@ -112,7 +114,7 @@ Features built into `agy-turbo` that do not exist in `agy-fast`:
 
 ```mermaid
 flowchart LR
-    Agent["AI Agent (Antigravity / MCP Client)"] -->|"1 batched JSON-RPC 2.0 call"| MCP["agy-turbo.exe (747 KB Rust)"]
+    Agent["AI Agent (Antigravity / MCP Client)"] -->|"1 batched JSON-RPC 2.0 call"| MCP["agy-turbo.exe (748 KB Rust)"]
     MCP --> Explore["explore / quick_outline / read_slices"]
     MCP --> Edits["apply_edits + parallel verifyCmds"]
     MCP --> FastFS["fast_fs (scan / rm / clone / stat)"]
@@ -143,12 +145,13 @@ flowchart LR
 
 | Tool | Purpose |
 | :--- | :--- |
-| **`explore`** | Compound 1-call codebase explorer: parallel NT walk + AVX2 multi-pattern (`a\|b`) search + cached symbol outlines. |
-| **`quick_outline`** | Parallel RAM-cached outlines for up to 40 files (`Rust`, `TS/JS`, `Python`, `Go`, `C/C++/Java/C#/Kotlin/Swift`, `PowerShell`, `Markdown`, `JSON`, `YAML`, `TOML`, `CSS`). |
+| **`explore`** | Compound 1-call explorer: parallel NT walk (OneDrive/ProjFS-safe) + AVX2 multi-pattern (`a\|b`, escape `\|`) search + match-centered snippets + `contextLines` (`0–4`) + `pathFilter` (`!`-exclusions) + `512 KiB..4 MiB` streaming + cached outlines. |
+| **`quick_outline`** | Stateful RAM-cached outlines for up to 40 files (BOM/fence/comment-aware `Rust`, `TS/JS` classes, `Python`, `Go`, `C/C++/Java/C#/Kotlin/Swift`, `PowerShell`, `Markdown`, `JSON`, `YAML`, `TOML`, `CSS`). |
 | **`read_slices`** | Batch outlines + targeted line ranges (`path:10-40,80-100`). Large files (`>512 KB`) stream in O(1) memory. |
-| **`apply_edits`** | Atomic multi-file/multi-hunk editor (up to 50 files): CRLF preservation, per-hunk `diff`, `dryRun`, `bestEffort`, strict rollback, and parallel `verifyCmds` (`compactVerify` + Job Object timeout). |
-| **`fast_fs`** | Native Windows NT API `scan` / `rm` / `clone` / `stat` with zero process spawn and hardened delete/clone guards. |
-| **`snapshot` hook** | `SessionStart` hook injecting manifests, `git status --short --branch`, recent commits, and root layout in `~6.6 ms`. |
+| **`apply_edits`** | Atomic multi-file/multi-hunk editor (up to 50 files): POSIX `FileRenameInformationEx` replace (works on open files), UTF-8 BOM/CRLF preservation, lossless byte-exact rollback, `32 MiB` OOM guard, and parallel ANSI-clean head+tail `verifyCmds` with suspended Win32 Job Object kill. |
+| **`fast_fs`** | Native Windows NT API `scan` / `rm` / `clone` / `stat` with zero process spawn, OneDrive/ProjFS `EaSize` ReparseTag handling, TOCTOU-pinned handles, verbatim `\\?\` long paths, and snapshot-safe hardlink re-clone. |
+| **`snapshot` hook** | `SessionStart` hook injecting manifests, `git status --short --branch`, recent commits, root layout (`~6.3 ms` non-git / `~85 ms` git repo), and passive 24h GitHub update notice (`<0.05 ms`). |
+| **`update` CLI** | Zero-dependency native `winhttp.dll` self-updater (`agy-turbo update --check` / `agy-turbo update`): 0 GitHub API rate limits, fail-closed SHA256 verification, staged live upgrade. |
 
 ---
 
