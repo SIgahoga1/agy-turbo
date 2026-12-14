@@ -1,0 +1,11 @@
+{
+  "agy-turbo-snapshot": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "%USERPROFILE%\\.gemini\\config\\plugins\\agy-turbo\\bin\\agy-turbo.exe snapshot",
+        "timeout": 3
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "turbo": {
+      "command": "${PLUGIN_ROOT}/bin/agy-turbo.exe",
+      "args": ["mcp"],
+      "tools": {
+        "apply_edits": { "eager": true },
+        "quick_outline": { "eager": true },
+        "read_slices": { "eager": true },
+        "fast_fs": { "eager": true },
+        "explore": { "eager": true }
+      }
+    }
+  }
+}

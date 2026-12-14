@@ -1,0 +1,58 @@
+name: CI & Windows Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Lint (clippy -D warnings)
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run adversarial test suite
+        run: cargo test --verbose
+
+      - name: Build dist binary
+        run: cargo build --profile dist
+
+      - name: Package plugin archive
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/pkg/bin, dist/pkg/rules | Out-Null
+          Copy-Item target/dist/agy-turbo.exe dist/pkg/bin/agy-turbo.exe
+          Copy-Item plugin/plugin.json dist/pkg/plugin.json
+          Copy-Item plugin/mcp_config.json dist/pkg/mcp_config.json
+          Copy-Item plugin/hooks.json dist/pkg/hooks.json
+          Copy-Item plugin/rules/AGENTS.md dist/pkg/rules/AGENTS.md
+          Compress-Archive -Path dist/pkg/* -DestinationPath dist/agy-turbo-windows-x64.zip -Force
+          $hash = (Get-FileHash -Algorithm SHA256 dist/agy-turbo-windows-x64.zip).Hash.ToLowerInvariant()
+          "$hash  agy-turbo-windows-x64.zip" | Out-File -Encoding ascii -NoNewline dist/SHA256SUMS.txt
+          Get-Item target/dist/agy-turbo.exe, dist/agy-turbo-windows-x64.zip, dist/SHA256SUMS.txt
+
+      - name: Upload GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/agy-turbo-windows-x64.zip
+            dist/SHA256SUMS.txt
+            target/dist/agy-turbo.exe
